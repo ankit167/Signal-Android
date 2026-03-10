@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
 
+import okhttp3.Call;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -30,6 +31,7 @@ class OkHttpStreamFetcher implements DataFetcher<InputStream> {
   private final GlideUrl     url;
   private       InputStream  stream;
   private       ResponseBody responseBody;
+  private volatile Call      call;
 
   OkHttpStreamFetcher(OkHttpClient client, GlideUrl url) {
     this.client = client;
@@ -48,7 +50,8 @@ class OkHttpStreamFetcher implements DataFetcher<InputStream> {
       }
 
       Request  request  = requestBuilder.build();
-      Response response = client.newCall(request).execute();
+      call              = client.newCall(request);
+      Response response = call.execute();
 
       responseBody = response.body();
 
@@ -81,7 +84,10 @@ class OkHttpStreamFetcher implements DataFetcher<InputStream> {
 
   @Override
   public void cancel() {
-    // TODO: call cancel on the client when this method is called on a background thread. See #257
+    Call localCall = call;
+    if (localCall != null) {
+      localCall.cancel();
+    }
   }
 
   @Override
